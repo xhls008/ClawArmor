@@ -1,0 +1,110 @@
+{
+  "$schema": "https://openclaw.ai/schemas/openclaw.json",
+  "_comment": "ClawArmor - Hardened OpenClaw Configuration",
+  "_warning": "Replace all <PLACEHOLDER> values before use",
+
+  "gateway": {
+    "bind": "127.0.0.1",
+    "port": 13579,
+    "auth": {
+      "token": "<REPLACE_WITH: openssl rand -hex 32>"
+    },
+    "mdns": {
+      "enabled": false
+    },
+    "trustedProxies": []
+  },
+
+  "controlUi": {
+    "dangerouslyDisableDeviceAuth": false
+  },
+
+  "agents": {
+    "defaults": {
+      "sandbox": {
+        "mode": "all",
+        "scope": "session",
+        "docker": {
+          "image": "openclaw/sandbox:latest",
+          "network": "none",
+          "readOnlyRoot": true,
+          "capDrop": ["ALL"],
+          "user": "nobody",
+          "memoryLimit": "512m",
+          "cpuLimit": "1.0"
+        }
+      },
+      "model": {
+        "tier": "strong"
+      }
+    }
+  },
+
+  "tools": {
+    "profile": "messaging",
+    "allow": [
+      "send_message",
+      "read_message",
+      "web_search"
+    ],
+    "deny": [
+      "exec",
+      "browser",
+      "web_fetch",
+      "file_write",
+      "file_delete",
+      "file_move"
+    ],
+    "elevated": {
+      "enabled": false
+    }
+  },
+
+  "exec": {
+    "approvals": {
+      "set": "on"
+    }
+  },
+
+  "session": {
+    "dmScope": "per-peer",
+    "maxDuration": "4h",
+    "idleTimeout": "30m"
+  },
+
+  "channels": {
+    "telegram": {
+      "allowFrom": ["<YOUR_TELEGRAM_ID>"],
+      "dmPairing": "on"
+    },
+    "discord": {
+      "allowFrom": ["<YOUR_DISCORD_ID>"],
+      "dmPairing": "on"
+    },
+    "whatsapp": {
+      "allowFrom": ["<YOUR_PHONE_NUMBER>"],
+      "dmPairing": "on"
+    }
+  },
+
+  "skills": {
+    "autoUpdate": false,
+    "integrityCheck": true,
+    "installApproval": true
+  },
+
+  "logging": {
+    "level": "info",
+    "file": "/var/log/openclaw/gateway.log"
+  },
+
+  "actions": {
+    "requireConfirmation": [
+      "file_delete",
+      "send_email",
+      "api_call",
+      "credential_access",
+      "skill_install"
+    ]
+  }
+}

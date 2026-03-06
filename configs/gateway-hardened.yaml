@@ -1,0 +1,70 @@
+# ClawArmor - Hardened Gateway Configuration
+# Replace all <PLACEHOLDER> values before use
+
+gateway:
+  # CRITICAL: Only bind to loopback address
+  bind: "127.0.0.1"
+  port: 13579
+
+  auth:
+    # Generate with: openssl rand -hex 32
+    token: "<REPLACE_WITH_STRONG_TOKEN>"
+
+  # Disable mDNS to prevent information leakage
+  mdns:
+    enabled: false
+
+  # Only trust specific proxy IPs (empty = trust none)
+  trustedProxies: []
+
+  # WebSocket security
+  websocket:
+    # Validate Origin header to prevent cross-site WebSocket hijacking
+    validateOrigin: true
+    allowedOrigins:
+      - "http://127.0.0.1"
+      - "http://localhost"
+    # Rate limiting
+    maxConnectionsPerIp: 5
+    messageRateLimit: 60  # messages per minute
+
+# Web UI security
+controlUi:
+  dangerouslyDisableDeviceAuth: false
+  sessionTimeout: 1800  # 30 minutes
+
+# Logging configuration
+logging:
+  level: "info"
+  file: "/var/log/openclaw/gateway.log"
+  rotation:
+    maxSize: "100m"
+    maxAge: 30       # days
+    maxBackups: 10
+    compress: true
+  # Log security-relevant events
+  audit:
+    enabled: true
+    events:
+      - "auth.success"
+      - "auth.failure"
+      - "config.apply"
+      - "exec.run"
+      - "skill.install"
+      - "skill.remove"
+      - "elevated.enable"
+      - "websocket.connect"
+      - "websocket.disconnect"
+
+# TLS configuration (for direct HTTPS, prefer reverse proxy instead)
+# tls:
+#   enabled: true
+#   certFile: "/etc/ssl/certs/openclaw.pem"
+#   keyFile: "/etc/ssl/private/openclaw.key"
+
+# Health check endpoint (for monitoring)
+health:
+  enabled: true
+  path: "/health"
+  # Only accessible from loopback
+  bind: "127.0.0.1"

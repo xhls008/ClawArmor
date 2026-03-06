@@ -1,0 +1,99 @@
+# ClawArmor - Docker Isolation Deployment
+# Hardened Docker Compose for OpenClaw
+
+version: '3.8'
+
+services:
+  openclaw:
+    image: openclaw/openclaw:2026.2.26
+    container_name: openclaw-hardened
+    restart: unless-stopped
+
+    # Security: read-only root filesystem
+    read_only: true
+
+    # Security: prevent privilege escalation
+    security_opt:
+      - no-new-privileges:true
+
+    # Security: drop all capabilities
+    cap_drop:
+      - ALL
+
+    # Security: run as non-root user
+    user: "1000:1000"
+
+    # Network: only internal network
+    networks:
+      - openclaw-internal
+
+    # Port: only bind to loopback
+    ports:
+      - "127.0.0.1:13579:3000"
+
+    # Volumes: minimal and read-only where possible
+    volumes:
+      - ./configs/openclaw-hardened.json:/app/config/openclaw.json:ro
+      - ./configs/gateway-hardened.yaml:/app/config/gateway.yaml:ro
+      - openclaw-data:/app/data
+      - openclaw-logs:/var/log/openclaw
+
+    # Temporary filesystem for runtime needs
+    tmpfs:
+      - /tmp:noexec,nosuid,nodev,size=100m
+      - /run:noexec,nosuid,nodev,size=10m
+
+    # Environment variables (never put secrets here in production)
+    environment:
+      - OPENCLAW_GATEWAY_BIND=127.0.0.1
+      - OPENCLAW_LOG_LEVEL=info
+      - NODE_ENV=production
+
+    # Resource limits
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 256M
+
+    # Health check
+    healthcheck:
+      test: ["CMD", "wget", "--no-verbose", "--tries=1", "--spider", "http://127.0.0.1:3000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
+
+    # Logging
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "50m"
+        max-file: "5"
+
+  # Optional: Log aggregation with Promtail/Loki
+  # promtail:
+  #   image: grafana/promtail:latest
+  #   volumes:
+  #     - openclaw-logs:/var/log/openclaw:ro
+  #     - ./configs/promtail.yaml:/etc/promtail/config.yaml:ro
+  #   networks:
+  #     - openclaw-internal
+  #   depends_on:
+  #     - openclaw
+
+networks:
+  openclaw-internal:
+    driver: bridge
+    internal: true    # No external network access
+    driver_opts:
+      com.docker.network.bridge.enable_icc: "false"
+
+volumes:
+  openclaw-data:
+    driver: local
+  openclaw-logs:
+    driver: local
